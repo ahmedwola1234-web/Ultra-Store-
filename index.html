@@ -226,7 +226,7 @@
       background: #FFF;
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
+      grid-template-columns: repeat(7, 1fr);
       padding: 6px 4px;
       padding-bottom: max(8px, env(safe-area-inset-bottom));
       box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.06);
@@ -1005,6 +1005,7 @@
       <button type="button" class="sidebar-btn" data-view="purchases">🚚 الوارد والمشتريات</button>
       <button type="button" class="sidebar-btn" data-view="audit">📋 جرد المحل</button>
       <button type="button" class="sidebar-btn" data-view="expenses">💸 المصروفات</button>
+      <button type="button" class="sidebar-btn" data-view="treasury">🏦 الخزنة والمحافظ</button>
       <hr style="border:none;border-top:1px solid var(--border);margin:8px 0;" />
       <button type="button" class="sidebar-btn" id="sidebarSyncBtn">☁️ مزامنة الأجهزة والإعدادات</button>
     </aside>
@@ -1317,6 +1318,55 @@
           <div id="expensesList" class="list-cards"></div>
         </div>
       </section>
+
+      <!-- 7. TREASURY / CASHBOX VIEW -->
+      <section class="view" id="view-treasury">
+        <div class="section-head">
+          <h2>الخزنة والمحافظ</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-soft btn-sm" id="openOpeningBalBtn">⚙️ رصيد افتتاحي</button>
+            <button type="button" class="btn btn-primary btn-sm" id="openTreasuryTxBtn">+ إيداع / سحب / تحويل</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card green">
+            <div class="kpi-label">إجمالي السيولة المتاحة</div>
+            <div class="kpi-val" id="kpiVaultTotal">0 ج.م</div>
+            <div class="kpi-sub">كاش + محافظ + بنك</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">درج الكاش</div>
+            <div class="kpi-val" id="kpiVaultCash">0 ج.م</div>
+            <div class="kpi-sub" id="kpiVaultCashSub">رصيد افتتاحي + مبيعات - مصروفات</div>
+          </div>
+          <div class="kpi-card gold">
+            <div class="kpi-label">فودافون كاش</div>
+            <div class="kpi-val" id="kpiVaultVodafone">0 ج.م</div>
+            <div class="kpi-sub">محفظة المحل</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">إنستا باي والبنك</div>
+            <div class="kpi-val" id="kpiVaultBank">0 ج.م</div>
+            <div class="kpi-sub" id="kpiVaultVisaSub">فيزا: 0 ج.م</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">💳 تفاصيل أرصدة الخزنة والحسابات</h3>
+          </div>
+          <div id="vaultAccountsGrid" class="form-grid cols-2"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📒 سجل حركات الخزنة (إيداع / سحب / تحويل)</h3>
+          </div>
+          <div id="treasuryTxList" class="list-cards"></div>
+        </div>
+      </section>
+
     </main>
   </div>
 
@@ -1334,6 +1384,7 @@
     <button type="button" class="nav-item" data-view="purchases"><span class="ico">🚚</span><span>الوارد</span></button>
     <button type="button" class="nav-item" data-view="audit"><span class="ico">📋</span><span>الجرد</span></button>
     <button type="button" class="nav-item" data-view="expenses"><span class="ico">💸</span><span>مصروفات</span></button>
+    <button type="button" class="nav-item" data-view="treasury"><span class="ico">🏦</span><span>الخزنة</span></button>
   </nav>
 
   <!-- MODAL: Product Add/Edit -->
@@ -1509,7 +1560,106 @@
     </div>
   </div>
 
-  <!-- MODAL: Cloud Sync & Settings -->
+  <!-- MODAL: Treasury Opening Balances -->
+  <div class="modal-backdrop" id="openingBalModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>⚙️ ضبط الأرصدة الافتتاحية للخزنة</h3>
+        <button type="button" class="close-btn" data-close="openingBalModal">×</button>
+      </div>
+      <form id="openingBalForm" class="form-grid">
+        <div class="form-grid cols-2">
+          <div class="field">
+            <label>رصيد الكاش الافتتاحي</label>
+            <input type="text" inputmode="decimal" class="input" id="openCash" placeholder="0" />
+          </div>
+          <div class="field">
+            <label>رصيد فودافون كاش الافتتاحي</label>
+            <input type="text" inputmode="decimal" class="input" id="openVodafone" placeholder="0" />
+          </div>
+        </div>
+        <div class="form-grid cols-2">
+          <div class="field">
+            <label>رصيد إنستا باي الافتتاحي</label>
+            <input type="text" inputmode="decimal" class="input" id="openInstapay" placeholder="0" />
+          </div>
+          <div class="field">
+            <label>رصيد الفيزا / البنك الافتتاحي</label>
+            <input type="text" inputmode="decimal" class="input" id="openVisa" placeholder="0" />
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:6px;">
+          <button type="submit" class="btn btn-primary" style="flex:1;">💾 حفظ الأرصدة الافتتاحية</button>
+          <button type="button" class="btn btn-soft" data-close="openingBalModal">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Treasury Transaction -->
+  <div class="modal-backdrop" id="treasuryTxModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>🏦 تسجيل حركة خزنة</h3>
+        <button type="button" class="close-btn" data-close="treasuryTxModal">×</button>
+      </div>
+      <form id="treasuryTxForm" class="form-grid">
+        <div class="field">
+          <label>نوع الحركة *</label>
+          <select class="select" id="txType">
+            <option value="deposit">➕ إيداع / توريد للخزنة</option>
+            <option value="withdraw">➖ سحب / توريد للمالك</option>
+            <option value="transfer">🔁 تحويل بين الخزنة والمحافظ</option>
+          </select>
+        </div>
+        <div class="form-grid cols-2" id="txSingleAccountWrap">
+          <div class="field">
+            <label id="txAccountLabel">الحساب / المحفظة</label>
+            <select class="select" id="txAccount">
+              <option value="كاش">كاش</option>
+              <option value="فودافون كاش">فودافون كاش</option>
+              <option value="إنستا باي">إنستا باي</option>
+              <option value="فيزا">فيزا</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>المبلغ (ج.م) *</label>
+            <input type="text" inputmode="decimal" class="input" id="txAmount" required placeholder="0" />
+          </div>
+        </div>
+        <div class="form-grid cols-2" id="txTransferWrap" style="display:none;">
+          <div class="field">
+            <label>من حساب</label>
+            <select class="select" id="txFromAccount">
+              <option value="كاش">كاش</option>
+              <option value="فودافون كاش">فودافون كاش</option>
+              <option value="إنستا باي">إنستا باي</option>
+              <option value="فيزا">فيزا</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>إلى حساب</label>
+            <select class="select" id="txToAccount">
+              <option value="فودافون كاش">فودافون كاش</option>
+              <option value="كاش">كاش</option>
+              <option value="إنستا باي">إنستا باي</option>
+              <option value="فيزا">فيزا</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>البيان / ملاحظات</label>
+          <input type="text" class="input" id="txNote" placeholder="مثال: سحب أرباح / شحن محفظة / تحويل بنكي" />
+        </div>
+        <div style="display:flex;gap:8px;margin-top:6px;">
+          <button type="submit" class="btn btn-primary" style="flex:1;">💾 حفظ الحركة</button>
+          <button type="button" class="btn btn-soft" data-close="treasuryTxModal">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+    <!-- MODAL: Cloud Sync & Settings -->
   <div class="modal-backdrop" id="syncModal">
     <div class="modal">
       <div class="modal-head">
@@ -1596,6 +1746,7 @@
       purchases: [],
       expenses: [],
       audits: [],
+      treasuryTransactions: [],
       settings: {
         storeName: "Ultra Store — ألترا ستور",
         storePhone: "01011061658"
@@ -1679,6 +1830,7 @@
           purchases: state.purchases,
           expenses: state.expenses,
           audits: state.audits,
+          treasuryTransactions: state.treasuryTransactions,
           settings: state.settings
         }));
       } catch {}
@@ -1694,6 +1846,7 @@
         if (Array.isArray(d.purchases)) state.purchases = d.purchases;
         if (Array.isArray(d.expenses)) state.expenses = d.expenses;
         if (Array.isArray(d.audits)) state.audits = d.audits;
+        if (Array.isArray(d.treasuryTransactions)) state.treasuryTransactions = d.treasuryTransactions;
         if (d.settings) state.settings = { ...state.settings, ...d.settings };
       } catch {}
     }
@@ -1772,7 +1925,8 @@
         { name: "sales", sortKey: "createdAt" },
         { name: "purchases", sortKey: "createdAt" },
         { name: "expenses", sortKey: "createdAt" },
-        { name: "audits", sortKey: "createdAt" }
+        { name: "audits", sortKey: "createdAt" },
+        { name: "treasuryTransactions", sortKey: "createdAt" }
       ];
 
       collections.forEach(({ name, sortKey }) => {
@@ -2373,7 +2527,108 @@
       $("currentStoreCodeDisplay").textContent = storeCode;
     }
 
-    function renderAll() {
+    // === TREASURY / CASHBOX ENGINE ===
+    const VAULT_ACCOUNTS = ["كاش", "فودافون كاش", "إنستا باي", "فيزا"];
+
+    function computeVaultBalances() {
+      const open = state.settings?.openingBalances || {};
+      const bal = {
+        "كاش": Number(open["كاش"]) || 0,
+        "فودافون كاش": Number(open["فودافون كاش"]) || 0,
+        "إنستا باي": Number(open["إنستا باي"]) || 0,
+        "فيزا": Number(open["فيزا"]) || 0
+      };
+
+      // Sales inflows (exclude آجل)
+      for (const s of state.sales) {
+        const m = s.paymentMethod || "كاش";
+        if (m !== "آجل" && Object.prototype.hasOwnProperty.call(bal, m)) {
+          bal[m] += Number(s.total) || 0;
+        }
+      }
+
+      // Cash purchases outflows
+      for (const p of state.purchases) {
+        const ps = p.paymentStatus || "";
+        if (ps.includes("كاش") && !ps.includes("فودافون")) {
+          bal["كاش"] -= Number(p.totalCost) || 0;
+        } else if (ps.includes("فودافون")) {
+          bal["فودافون كاش"] -= Number(p.totalCost) || 0;
+        } else if (ps.includes("إنستا") || ps.includes("بنكي")) {
+          bal["إنستا باي"] -= Number(p.totalCost) || 0;
+        }
+      }
+
+      // Expenses outflows
+      for (const e of state.expenses) {
+        const m = e.paymentMethod || "كاش";
+        if (Object.prototype.hasOwnProperty.call(bal, m)) {
+          bal[m] -= Number(e.amount) || 0;
+        }
+      }
+
+      // Manual treasury transactions
+      for (const tx of state.treasuryTransactions) {
+        const amt = Number(tx.amount) || 0;
+        if (tx.type === "deposit") {
+          if (Object.prototype.hasOwnProperty.call(bal, tx.account)) bal[tx.account] += amt;
+        } else if (tx.type === "withdraw") {
+          if (Object.prototype.hasOwnProperty.call(bal, tx.account)) bal[tx.account] -= amt;
+        } else if (tx.type === "transfer") {
+          if (Object.prototype.hasOwnProperty.call(bal, tx.fromAccount)) bal[tx.fromAccount] -= amt;
+          if (Object.prototype.hasOwnProperty.call(bal, tx.toAccount)) bal[tx.toAccount] += amt;
+        }
+      }
+
+      return bal;
+    }
+
+    function renderTreasury() {
+      const bal = computeVaultBalances();
+      const total = VAULT_ACCOUNTS.reduce((s, k) => s + (bal[k] || 0), 0);
+
+      $("kpiVaultTotal").textContent = fmtMoney(total);
+      $("kpiVaultCash").textContent = fmtMoney(bal["كاش"]);
+      $("kpiVaultVodafone").textContent = fmtMoney(bal["فودافون كاش"]);
+      $("kpiVaultBank").textContent = fmtMoney(bal["إنستا باي"]);
+      $("kpiVaultVisaSub").textContent = `فيزا: ${fmtMoney(bal["فيزا"])}`;
+
+      const icons = { "كاش": "💵", "فودافون كاش": "📱", "إنستا باي": "⚡", "فيزا": "💳" };
+      $("vaultAccountsGrid").innerHTML = VAULT_ACCOUNTS.map((acc) => `
+        <div class="item-row-card" style="padding:12px;">
+          <div>
+            <strong>${icons[acc] || "🏦"} ${esc(acc)}</strong>
+            <div style="font-size:11.5px;color:var(--text-muted);">رصيد افتتاحي: ${fmtMoney(state.settings?.openingBalances?.[acc] || 0)}</div>
+          </div>
+          <strong style="font-size:16px;color:${bal[acc] < 0 ? "var(--danger)" : "var(--burgundy)"};">${fmtMoney(bal[acc])}</strong>
+        </div>
+      `).join("");
+
+      $("treasuryTxList").innerHTML = state.treasuryTransactions.length
+        ? state.treasuryTransactions.map((tx) => {
+            const typeLabel = tx.type === "deposit" ? "➕ إيداع" : tx.type === "withdraw" ? "➖ سحب" : "🔁 تحويل";
+            const badgeCls = tx.type === "deposit" ? "badge-ok" : tx.type === "withdraw" ? "badge-out" : "badge-info";
+            const accDesc = tx.type === "transfer" ? `${esc(tx.fromAccount)} ← ${esc(tx.toAccount)}` : esc(tx.account);
+            return `
+              <div class="item-row-card">
+                <div>
+                  <strong>${typeLabel}</strong>
+                  <span class="badge ${badgeCls}">${accDesc}</span>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">
+                    ${esc(tx.note || "بدون ملاحظات")} • ${fmtDate(tx.createdAt)}
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <strong style="color:${tx.type === "withdraw" ? "var(--danger)" : "var(--success)"};">${fmtMoney(tx.amount)}</strong>
+                  <button type="button" class="btn btn-danger btn-sm" data-del-tx="${esc(tx.id)}">🗑️</button>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<div class="empty-state">لا توجد حركات يدوية على الخزنة بعد (المبيعات والمصروفات تُحسب تلقائياً)</div>`;
+    }
+
+        function renderAll() {
       renderSettingsHeader();
       renderDashboard();
       renderPosProducts();
@@ -2383,6 +2638,7 @@
       renderPurchases();
       renderAudit();
       renderExpenses();
+      renderTreasury();
     }
 
     // === ULTRA STORE GOOGLE SHEET PRODUCTS (60 ITEMS) ===
@@ -3088,7 +3344,7 @@
           const data = JSON.parse(text);
           if (!confirm("سيتم استعادة البيانات من ملف النسخة الاحتياطية ورفعها للسحابة. هل تريد المتابعة؟")) return;
           showToast("⏳ جاري استعادة البيانات...");
-          for (const col of ["products", "sales", "purchases", "expenses", "audits"]) {
+          for (const col of ["products", "sales", "purchases", "expenses", "audits", "treasuryTransactions"]) {
             if (Array.isArray(data[col])) {
               state[col] = data[col];
               for (const item of data[col]) {
@@ -3539,6 +3795,7 @@
           purchases: state.purchases,
           expenses: state.expenses,
           audits: state.audits,
+          treasuryTransactions: state.treasuryTransactions,
           settings: state.settings
         }, null, 2)], { type: "application/json" });
         const a = document.createElement("a");
@@ -3549,7 +3806,80 @@
       });
     }
 
-    // === BOOT ===
+      // Treasury / Cashbox events
+      $("openOpeningBalBtn").addEventListener("click", () => {
+        const ob = state.settings?.openingBalances || {};
+        $("openCash").value = ob["كاش"] ?? 0;
+        $("openVodafone").value = ob["فودافون كاش"] ?? 0;
+        $("openInstapay").value = ob["إنستا باي"] ?? 0;
+        $("openVisa").value = ob["فيزا"] ?? 0;
+        openModal("openingBalModal");
+      });
+
+      $("openingBalForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        state.settings.openingBalances = {
+          "كاش": parseNum($("openCash").value),
+          "فودافون كاش": parseNum($("openVodafone").value),
+          "إنستا باي": parseNum($("openInstapay").value),
+          "فيزا": parseNum($("openVisa").value)
+        };
+        await cloudSave("settings", "main", state.settings);
+        closeModal("openingBalModal");
+        renderAll();
+        showToast("⚙️ تم حفظ الأرصدة الافتتاحية");
+      });
+
+      $("openTreasuryTxBtn").addEventListener("click", () => {
+        $("treasuryTxForm").reset();
+        $("txSingleAccountWrap").style.display = "grid";
+        $("txTransferWrap").style.display = "none";
+        openModal("treasuryTxModal");
+      });
+
+      $("txType").addEventListener("change", (e) => {
+        const isTransfer = e.target.value === "transfer";
+        $("txSingleAccountWrap").style.display = isTransfer ? "none" : "grid";
+        $("txTransferWrap").style.display = isTransfer ? "grid" : "none";
+      });
+
+      $("treasuryTxForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const type = $("txType").value;
+        const amount = Math.max(0, parseNum($("txAmount").value));
+        if (amount <= 0) {
+          showToast("أدخل مبلغاً أكبر من صفر");
+          return;
+        }
+        const tx = {
+          id: genId("tx"),
+          createdAt: Date.now(),
+          type,
+          amount,
+          account: $("txAccount").value,
+          fromAccount: $("txFromAccount").value,
+          toAccount: $("txToAccount").value,
+          note: $("txNote").value.trim()
+        };
+        state.treasuryTransactions.unshift(tx);
+        await cloudSave("treasuryTransactions", tx.id, tx);
+        closeModal("treasuryTxModal");
+        renderAll();
+        showToast("🏦 تم تسجيل حركة الخزنة");
+      });
+
+      $("treasuryTxList").addEventListener("click", async (e) => {
+        const delBtn = e.target.closest("[data-del-tx]");
+        if (!delBtn) return;
+        const tx = state.treasuryTransactions.find((x) => x.id === delBtn.dataset.delTx);
+        if (!tx || !confirm("حذف حركة الخزنة هذه؟")) return;
+        state.treasuryTransactions = state.treasuryTransactions.filter((x) => x.id !== tx.id);
+        await cloudDelete("treasuryTransactions", tx.id);
+        renderAll();
+        showToast("تم حذف الحركة");
+      });
+
+        // === BOOT ===
     loadLocalCache();
     bindEvents();
     renderAll();
